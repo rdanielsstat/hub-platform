@@ -22,7 +22,7 @@ NOW = datetime(2027, 1, 4, 13, 17, tzinfo=UTC)
 SITE = "https://hub.example"
 GRAFANA = "https://grafana.example"
 REPO = "https://api.github.com/repos/owner/repo"
-SEARCH = f"{GRAFANA}/api/serviceaccounts/search?query=grafana"
+SEARCH = f"{GRAFANA}/api/serviceaccounts/search?query=terraform"
 TOKENS = f"{GRAFANA}/api/serviceaccounts/7/tokens"
 ENV = {
     "SITE_URL": SITE,
@@ -48,8 +48,8 @@ def _answers(
     # The search matches part of a name, so a similar account comes back too.
     accounts = {
         "serviceAccounts": [
-            {"id": 3, "name": "grafana-other"},
-            {"id": 7, "name": "Grafana"},
+            {"id": 3, "name": "terraform-other"},
+            {"id": 7, "name": "terraform"},
         ]
     }
     return {
