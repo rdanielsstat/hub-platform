@@ -307,8 +307,10 @@ git push origin v1.2.0
 ```
 
 Pushing a tag doesn't deploy anything by itself; the version shows up on
-the next deploy of that commit or a later one. Prod reports the same
-version dev did for the image it promotes. Image tags are unaffected:
+the next dev deploy of that commit or a later one, and on prod when that
+commit's image is promoted (`promote.yml` works the version out again, so a
+tag pushed after the dev deploy still counts). The full release order is in
+`.claude/skills/release/SKILL.md`. Image tags are unaffected:
 they stay `<timestamp>-<sha>`, unique per build.
 
 ## API

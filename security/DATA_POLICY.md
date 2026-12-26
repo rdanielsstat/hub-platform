@@ -58,7 +58,7 @@ CloudWatch.
 | Cloudflare | DNS, and proxy for the site hostname (`proxied = true`) | All requests in transit (Cloudflare terminates TLS) |
 | Cloudflare Web Analytics | Page-view and performance analytics, injected into pages by Cloudflare's proxy (found 2026-10-03) | Cookieless: page URL, referrer, browser and device type, country, page timing. No account data. Allowed by the CSP (`infra/hub/frontend.tf`); to stop it, turn off Web Analytics for the hostname in Cloudflare and remove the two CSP entries |
 | Grafana Cloud | Traces and metrics | As in the table above |
-| GitHub | Code, CI, the on-call agent's tracking issues | No user data. Grafana's alert reaches GitHub (`repository_dispatch`) carrying only the rule name, labels, summary and counts, and the issues hold the alert summary and the diagnosis |
+| GitHub | Code, CI, the on-call agent's tracking issues, the weekly health check's issues | No user data. Grafana's alert reaches GitHub (`repository_dispatch`) carrying only the rule name, labels, summary and counts, and the on-call issues hold the alert summary and the diagnosis; the health issues hold which check failed, prod's status and token expiry dates, never a token |
 
 ## Retention and deletion
 

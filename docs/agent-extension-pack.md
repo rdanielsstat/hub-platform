@@ -61,19 +61,19 @@ Skills are discoverable workflows that agents load automatically when they match
 
 ### release
 
-**Purpose**: Tag a new semantic version, push to main, verify dev deployment, and document the release.
+**Purpose**: Take what's on `main` to a published release: version bump, tag, prod, GitHub Release.
 
-**When to use**: When tagging a new version. It deploys to dev only (through CI); promoting to prod is a separate manual step.
+**When to use**: When releasing a new version. The agent prepares and verifies; the human commits, merges, tags, promotes and publishes.
 
 **Workflow**:
-1. Determine next semantic version
-2. Create and push git tag (vX.Y.Z)
-3. Push code to main (triggers CI)
-4. Wait for dev deploy to complete
-5. Verify SERVICE_VERSION on dev Lambda
-6. Document what was released and where artifacts are
+1. Determine the next semantic version
+2. Prepare the release PR (version bump, lockfiles, `CHANGELOG.md`)
+3. Merge; wait for the dev deploy to succeed
+4. Tag the commit dev is running and push the tag (vX.Y.Z)
+5. Promote to prod and verify its SERVICE_VERSION
+6. Publish the GitHub Release from the changelog section
 
-**Key point**: Tags do not trigger CI; the next push to main does. SERVICE_VERSION is updated on the dev Lambda only.
+**Key point**: Tags do not trigger CI. Prod reports the new SERVICE_VERSION when the tagged commit's image is promoted; dev reports it from its next deploy.
 
 ### security-scanning
 
@@ -111,7 +111,7 @@ Skills are discoverable workflows that agents load automatically when they match
 
 **Test scope**: Auth and sessions, dashboard states, project create/edit/delete, filtering, sorting and search, notes, error states, multiple tabs, rapid sequences, responsive layouts, and every API endpoint with its error cases and user isolation.
 
-**Key point**: The suite is done: 204 Playwright tests in `frontend/tests/` cover all workflows, run against a real backend (local uvicorn, or the Docker Compose stack with Postgres). CI runs them against the Compose stack on every PR and push, and they gate the dev deploy.
+**Key point**: The suite is done: 207 Playwright tests in `frontend/tests/` cover all workflows, run against a real backend (local uvicorn, or the Docker Compose stack with Postgres). CI runs them against the Compose stack on every PR and push, and they gate the dev deploy.
 
 ### design-review
 
@@ -294,7 +294,7 @@ Agents expect:
 
 ## Future Work
 
-- **Security scanning in releases**: The dependency scan (pip-audit, pnpm audit) and gitleaks already gate every deploy; the rest of the security-scanning skill (bandit, trivy, IaC scans) still runs by hand. Done: E2E tests in CI (2026-10-02); the MCP server, the guard hook and the capability index (2026-10-13).
+- **Security scanning in releases**: The dependency scan (pip-audit, pnpm audit) and gitleaks already gate every deploy; the weekly health check (2026-12-26) runs trivy over the backend image; bandit, the IaC scans and trivy over the frontend image still run by hand. Done: E2E tests in CI (2026-10-02); the MCP server, the guard hook and the capability index (2026-10-13).
 - **Design review on schedule**: Quarterly design audits via GitHub Actions scheduled job
 - **Multi-agent orchestration**: Formal PM/SWE/QA workflow with git worktrees for feature backlogs
 - **Custom agents for other events**: Extend the on-call agent to other alerts (database outages, latency). Done: the automatic trigger and the dev rollback (2026-10-17).

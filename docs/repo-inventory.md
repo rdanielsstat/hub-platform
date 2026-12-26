@@ -2,7 +2,7 @@
 
 > Point-in-time snapshot, not a live description. Figures below were checked against the repo, test runs, and OpenTofu state on the date shown; re-run the commands in each section before relying on them later.
 
-Snapshot of the working tree on 2026-10-13: `main` with the agent extension pack, the Compose frontend container, and the fixes from that day's security sweep (`security/REMEDIATION_LOG.md`); all remediation changes are committed. Secret values are redacted throughout. Replaces the snapshot of `8ac75ae` (2026-10-04), which predated Ruff, v1.0.0, those additions, and the frontend checks in CI; that one replaced `6bd192a` (2026-10-02). OpenTofu figures in section 8 are from state on 2026-10-04; since then only a comment in `infra/bootstrap/main.tf` has changed, which plans to nothing.
+Refreshed on 2026-12-26 for v1.1.0 (`49f32b3`): the tree and file counts, workflows, dependency versions and test counts. The rest is the snapshot of the working tree on 2026-10-13: `main` with the agent extension pack, the Compose frontend container, and the fixes from that day's security sweep (`security/REMEDIATION_LOG.md`); all remediation changes are committed. Secret values are redacted throughout. Replaces the snapshot of `8ac75ae` (2026-10-04), which predated Ruff, v1.0.0, those additions, and the frontend checks in CI; that one replaced `6bd192a` (2026-10-02). The managed resource counts in section 8 are from OpenTofu state on 2026-10-04, before the Grafana alerting was added.
 
 ## 1. Tree (depth 3, generated/vendor dirs excluded)
 
@@ -37,10 +37,11 @@ frontend/               97 files
   package.json pnpm-lock.yaml vite.config.ts playwright.config.ts tsconfig*.json
   eslint.config.js components.json .env.example README.md
   Dockerfile nginx.conf .dockerignore (the Compose frontend container)
-infra/                  20 files
+infra/                  22 files
   bootstrap/  GitHub OIDC trust, run once by hand
-  hub/        apigateway backend bootstrap certs database dns ecr frontend lambda main
-              outputs providers .tf, .terraform.lock.hcl, terraform.tfvars.example
+  hub/        apigateway backend bootstrap certs database dns ecr frontend grafana lambda main
+              outputs providers .tf, grafana/dispatch-payload.tmpl, .terraform.lock.hcl,
+              terraform.tfvars.example
   BOOTSTRAP.md PLACEMENT.md
 mcp-server/             20 files: hub_mcp/{server,client,__main__}.py, run-with-keychain.sh,
                         tests/ (12 files), pyproject.toml uv.lock README.md
@@ -49,7 +50,7 @@ agent-capabilities/     README.md (index of every agent capability)
 custom-agent/           on-call-diagnostic/README.md
 ```
 
-287 files in total (tracked plus the new, not yet committed ones). Gitignored and present on disk: `backend/.env`, `frontend/.env`, `backend/hub.db`, `infra/hub/terraform.tfvars`.
+310 tracked files in total. Gitignored and present on disk: `backend/.env`, `frontend/.env`, `backend/hub.db`, `infra/hub/terraform.tfvars`.
 
 ## 2. Backend
 
@@ -74,7 +75,7 @@ Modules:
 
 Config: `backend/.env.example` documents every setting, including `TRUSTED_PROXY_IPS`, `CLIENT_ERROR_RATE_LIMIT_PER_MINUTE`, `MAX_ACCOUNTS`, `MAX_PROJECTS_PER_USER` and `MAX_NOTES_PER_PROJECT`.
 
-Dependencies (`backend/uv.lock`): alembic 1.20.0, argon2-cffi 25.1.0, boto3 1.43.98, email-validator, fastapi 0.141.1, mangum 0.22.0, opentelemetry-sdk 1.45.0 (plus the OTLP HTTP exporter and the FastAPI, SQLAlchemy and logging instrumentation), psycopg[binary] 3.3.6, pyjwt 2.15.1, python-dotenv, python-multipart 0.0.32, sqlalchemy 2.0.54, uvicorn[standard] 0.53.0. Transitive: pydantic 2.13.5, starlette 1.7.0. Dev: httpx2 2.13.1, pytest 9.1.1, pyyaml.
+Dependencies (`backend/uv.lock`): alembic 1.20.0, argon2-cffi 25.1.0, boto3 1.43.98, email-validator, fastapi 0.141.1, mangum 0.22.0, opentelemetry-sdk 1.45.2 (plus the OTLP HTTP exporter and the FastAPI, SQLAlchemy and logging instrumentation), psycopg[binary] 3.3.6, pyjwt 2.15.1, python-dotenv, python-multipart 0.0.32, sqlalchemy 2.0.54, uvicorn[standard] 0.53.0. Transitive: pydantic 2.13.5, starlette 1.7.0. Dev: httpx2 2.13.1, pytest 9.1.1, pyyaml.
 
 ## 3. Database layer
 
@@ -85,7 +86,7 @@ Dependencies (`backend/uv.lock`): alembic 1.20.0, argon2-cffi 25.1.0, boto3 1.43
 
 ## 4. API contract
 
-- `openapi.yaml` (OpenAPI 3.1.0, 807 lines). `backend/tests/test_openapi_contract.py` fails if the spec's and app's path+method sets differ; `tests/test_observability.py` keeps the metrics registry in step with it.
+- `openapi.yaml` (OpenAPI 3.1.0, 838 lines). `backend/tests/test_openapi_contract.py` fails if the spec's and app's path+method sets differ; `tests/test_observability.py` keeps the metrics registry in step with it.
 - Public: `GET /health`, `POST /auth/register`, `POST /auth/login`, `POST /auth/logout`, `POST /client-errors`. Authenticated: `GET /auth/me`, `GET|POST /projects`, `GET|PATCH|DELETE /projects/{project_id}`, `GET|POST /projects/{project_id}/notes`, `DELETE /notes/{note_id}`.
 - Documented limits: `maxLength` and `maxItems` on every input field; 403 for caps, 429 for rate limits, 503 for database outages.
 
@@ -121,7 +122,7 @@ Dependencies (`backend/uv.lock`): alembic 1.20.0, argon2-cffi 25.1.0, boto3 1.43
 
 ## 8. Infrastructure and CI/CD
 
-- OpenTofu 1.12.6, us-east-1, state in S3. `infra/bootstrap` (OIDC trust, by hand); `infra/hub` (41 resource blocks; 39 managed resources in each of the `dev` and `prod` workspaces on 2026-10-04).
+- OpenTofu 1.12.6, us-east-1, state in S3. `infra/bootstrap` (OIDC trust, by hand); `infra/hub` (47 resource blocks, 4 of them the Grafana alerting in `grafana.tf`; 39 managed resources in each of the `dev` and `prod` workspaces on 2026-10-04, before the alerting was added).
 - Per environment: API and bootstrap Lambdas (container image), ECR (immutable tags, scan on push, lifecycle policy), API Gateway HTTP API (50 rps, burst 100), S3 with OAC and explicit SSE-S3, CloudFront (SPA router function, `/api/*` origin request policy, response headers policy with CSP and HSTS, `X-Origin-Verify` custom header), ACM, Cloudflare DNS (proxied), SSM SecureStrings.
 - Environments: dev `https://hub-dev.dnls.dev`, prod `https://hub.dnls.dev`, both live.
 - Workflows (every action pinned to a commit SHA):

@@ -52,7 +52,7 @@ flowchart TD
 
 ### 3. security-scanning skill
 
-- **Owns:** the static checks CI doesn't run (bandit, trivy, the IaC scans)
+- **Owns:** the static checks CI doesn't run on a push (bandit, trivy, the IaC scans)
   plus a review of the change against `security/SECURITY_CHECKLIST.md`.
   Definition: `.claude/skills/security-scanning/SKILL.md`.
 - **Receives:** a change that passed QA, or a release candidate.

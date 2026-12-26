@@ -1,142 +1,143 @@
 ---
 name: release
-description: Tag a new release, push to main, verify dev deployment, and document the release
+description: Prepare a release PR, tag the deployed commit, promote it to prod, and publish the GitHub Release
 ---
 
 # Release
 
-Automate the release workflow: create a semantic version tag, push it along with any pending code to main, wait for dev to deploy, verify SERVICE_VERSION, and document what was released.
+Take what's on `main` to a published release, in this order: release PR
+(version bump and changelog), merge, dev deploys, tag that commit, promote
+to prod, GitHub Release. The agent prepares files and commands and checks
+each result; the human commits, merges, tags, promotes and publishes.
+
+Tag after the dev deploy succeeds, not before: a failed deploy then never
+leaves a tag on a commit that can't ship.
 
 ## Prerequisites
 
-- You are on the `main` branch, up to date with origin
-- All tests pass locally (`uv run pytest` in backend/, `pnpm test` in frontend/)
-- All lint, format, and build checks pass locally
-- No uncommitted changes
+- `main` is up to date with origin, with no uncommitted changes
+- No open PR that should be in the release
+- The security scans CI doesn't run are done (`security-scanning` skill)
 
 ## Steps
 
-### 1. Determine the next version
-
-Inspect the current version:
+### 1. Choose the version
 
 ```bash
 git describe --tags --long --match 'v[0-9]*.[0-9]*.[0-9]*'
 ```
 
-This shows the current tag and how many commits past it you are (e.g., `v1.0.0-5-g629aa29`).
+This shows the last tag and how many commits past it `main` is (e.g.
+`v1.0.0-5-g629aa29`). Suggest the next version from what changed since:
 
-Suggest the next semantic version based on the changes since the last tag:
-- Patch release (0.1.1): bug fixes, small improvements, no API changes
-- Minor release (0.2.0): new features, backward compatible
-- Major release (1.0.0): breaking changes, significant milestones
+- Patch (1.1.1): bug fixes, small improvements, no API changes
+- Minor (1.2.0): new features, backward compatible
+- Major (2.0.0): breaking changes
 
-Confirm the version with the human. Format: `vX.Y.Z` (e.g., `v0.2.0`).
+Confirm it with the human.
 
-### 2. Create and push the release tag
+### 2. Prepare the release PR
 
-From the repo root:
+On a `release/vX.Y.Z` branch:
+
+- Set the version in `backend/pyproject.toml`, `mcp-server/pyproject.toml`
+  and `frontend/package.json`, then run `uv lock` in `backend/` and in
+  `mcp-server/` so each `uv.lock` matches
+- In `CHANGELOG.md`, move everything under `[Unreleased]` to
+  `[X.Y.Z] - <date>`, leaving `[Unreleased]` empty above it
+- Update the docs that name the latest release or version:
+  `git grep -n "<previous version>"`
+- Run `make check` and `make test-all`
+
+Give the human a commit message (`chore: release vX.Y.Z; ...`). They
+commit, push and open the PR; CI runs every test layer and scan on it.
+
+### 3. Merge, and wait for dev
+
+The human merges once CI is green. The merge deploys dev. Watch the run
+on `main` until `deploy-dev` succeeds, smoke test included:
 
 ```bash
-git tag -a <VERSION> -m "Release <VERSION>"
-git push origin <VERSION>
+gh run list --workflow ci.yml --branch main --limit 1
 ```
 
-Example: `git tag -a v0.2.0 -m "Release v0.2.0"`
+If it fails, stop: fix it in a new PR, and tag nothing. If it succeeds, the
+human uses dev by hand (https://hub-dev.dnls.dev) and goes through the
+pre-deploy checklist in `ops/DEPLOYMENT.md`.
 
-### 3. Ensure code is pushed to main
+### 4. Tag the commit dev is running
 
-Check if there are any uncommitted changes or unpushed commits:
+`main` must not have moved since that deploy. The human runs:
 
 ```bash
-git status
-git log --oneline origin/main..main
+git switch main
+git pull
+git tag -a vX.Y.Z -m "Release vX.Y.Z"
+git push origin vX.Y.Z
 ```
 
-If there are unpushed commits, push them:
+Check that the tag's commit is the one the dev run deployed:
 
 ```bash
-git push origin main
+git rev-parse 'vX.Y.Z^{commit}'
 ```
 
-(If status shows uncommitted changes, stop and ask the human to commit them first.)
+Tags don't trigger CI, so dev keeps reporting the version it was deployed
+with (`<previous>+N.g<sha>`) until its next deploy. That's expected, and
+doesn't affect prod.
 
-### 4. Wait for CI to deploy to dev
+### 5. Promote to prod
 
-The tag push does not trigger CI; the next push to main does.
+The human runs `promote.yml` (Actions > Promote to production, type
+`promote`) and approves it. It copies dev's exact backend image and works
+out `SERVICE_VERSION` from the tag on that image's commit. The frontend is
+rebuilt from `main`, so merge nothing until it finishes.
 
-Go to `.github/workflows/` and check the live `ci.yml` run for your commit:
-- Open https://github.com/rdanielsstat/hub-platform/actions
-- Look for the most recent run on main
-- Wait for `deploy-dev` to complete (tests → build image → apply infra → bootstrap → build frontend → smoke-test)
-- Verify it succeeded (all steps green, smoke-test passed /api/health)
+Verify:
 
-If the run fails, report the failure and stop; the human needs to fix the issue before proceeding.
+- The run succeeded, and its "Derive SERVICE_VERSION" step printed `X.Y.Z`
+  with no `+N`
+- https://hub.dnls.dev/api/health answers 200
+- The human has signed in to prod
 
-### 5. Verify SERVICE_VERSION on dev Lambda
+### 6. Publish the GitHub Release
 
-Once deploy-dev succeeds, the dev Lambda should report the new SERVICE_VERSION in its telemetry.
+The notes are the version's section of `CHANGELOG.md`. Show them to the
+human first; once they agree:
 
-Ask the human to verify one of:
-- Check the Grafana Cloud dashboard "Hub Platform" (dev Lambda's `service.version` attribute)
-- Or check the CloudWatch logs for the dev Lambda: look for `service_version` in any startup message
-- Or check `.github/workflows/ci.yml` output to see what `service-version.sh` computed
-
-Expected SERVICE_VERSION:
-- If you tagged the commit that was just deployed: `X.Y.Z` (e.g., `0.2.0`)
-- If you tagged an earlier commit: `X.Y.Z+N.g<sha>` (e.g., `0.2.0+5.g629aa29`)
-
-Report the actual SERVICE_VERSION.
-
-### 6. Document the release
-
-Summarize for the human:
-
-```
-Release: <VERSION>
-Commit: <SHA>
-Branch: main
-Status: deployed to dev
-
-What changed since <PREVIOUS_TAG>:
-- [List key commits or features]
-
-Where artifacts are:
-- Backend image: dev ECR repo, tag YYYYMMDD-HHMMSS-<sha>
-- Frontend: dev S3 + CloudFront
-- SERVICE_VERSION on dev Lambda: X.Y.Z[+N.g<sha>]
-
-Next: when ready to promote to prod, run promote.yml workflow manually.
+```bash
+awk '/^## \[/{f=0} /^## \[X\.Y\.Z\]/{f=1;next} f' CHANGELOG.md | gh release create vX.Y.Z --verify-tag --title "Release vX.Y.Z" --notes-file -
 ```
 
-### Tech debt notes
+### 7. Report
 
-This workflow does not yet:
-- Run E2E tests before releasing (planned: `e2e-testing` skill)
-- Run security scans before releasing (planned: `security-scanning` skill)
-- Sync version in `backend/pyproject.toml`, `mcp-server/pyproject.toml` (each with its `uv.lock`) and `frontend/package.json` with the git tag (bumped by hand in the release PR, with `CHANGELOG.md`, before tagging; 1.1.0 as of v1.1.0)
-- Publish to PyPI or npm (GitHub Releases are created by hand with `gh release create`; v1.0.0 was the first)
+Version, commit, dev and promote runs, the `SERVICE_VERSION` prod reports,
+the release link, and what changed since the previous tag.
+
+## Limits
+
+- Versions in the source files are bumped by hand (step 2); nothing syncs
+  them with the git tag
+- Nothing is published to PyPI or npm
 
 ## Troubleshooting
 
-**Tag already exists:**
+**The tag is on the wrong commit.** Only if it hasn't been promoted or
+released, the human deletes it and tags again. Otherwise, leave it and
+release a new patch version.
+
 ```bash
-git tag -d <VERSION>  # delete local tag
-git push origin --delete <VERSION>  # delete remote tag
-# then re-create and push
+git tag -d vX.Y.Z
+git push origin --delete vX.Y.Z
 ```
 
-**CI deploy-dev failed:**
-- Check the workflow logs for the specific failure (test, build, infra, frontend, or smoke-test)
-- The human should fix the issue and push again (which re-runs CI)
-- Do not promote to prod until dev succeeds
+**Prod's SERVICE_VERSION has a `+N`.** The tag isn't on the commit dev's
+image was built from, or wasn't pushed before the promote started. Check
+with `git rev-parse` as in step 4.
 
-**SERVICE_VERSION not updated:**
-- SERVICE_VERSION only updates on the next push to main after the tag is pushed
-- If the tagged commit was already deployed to dev, dev won't redeploy unless main is pushed again
-- Ask the human if they want to push a no-op commit or re-run the CI workflow manually to pick up the tag
+**Dev should report the clean version too.** Optional: the human re-runs CI
+on the tagged commit, which redeploys dev:
 
-**Promoting to prod:**
-- This skill does not handle promotion; that is a separate manual `promote.yml` workflow
-- The skill has succeeded when dev is deployed and SERVICE_VERSION is verified
-- Promotion is a human decision via GitHub Actions
+```bash
+gh workflow run ci.yml --ref main
+```

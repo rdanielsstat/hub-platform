@@ -33,7 +33,7 @@ JSON on stdin, and a permission decision comes out on stdout.
 
 | What | Why |
 |---|---|
-| `git push`, `git tag` (listing tags is fine), `git pull`, `gh pr merge`, `gh release create`, and other `gh api` writes (`-X POST/PATCH/PUT/DELETE`, or fields, which make it a POST) | Publishes to the remote, and a push to `main` deploys dev; a pull can create a merge commit. The `release` skill does push a tag and `main`; this makes the human confirm each |
+| `git push`, `git tag` (listing tags is fine), `git pull`, `gh pr merge`, `gh release create`, and other `gh api` writes (`-X POST/PATCH/PUT/DELETE`, or fields, which make it a POST) | Publishes to the remote, and a push to `main` deploys dev; a pull can create a merge commit. In a release the human tags and pushes; if an agent tries, this makes the human confirm each |
 | `aws ecr get-login-password` | Prints a registry token (the image scan in `security/IAC_SCANS.md` pipes it to `docker login`) |
 | `docker compose down -v`, `docker volume rm`/`prune`, `docker system prune --volumes`, `alembic downgrade` | Deletes the local database or schema (never make destructive data changes) |
 

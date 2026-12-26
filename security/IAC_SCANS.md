@@ -29,7 +29,9 @@ tfsec infra/hub --exclude-path terraform.tfvars --minimum-severity HIGH
 uvx checkov -d infra/hub --framework terraform --skip-path terraform.tfvars --compact
 ```
 
-ECR also scans every pushed image (`scan_on_push = true`, `infra/hub/ecr.tf`);
+The weekly health check (`.github/workflows/weekly-health.yml`) runs trivy
+over a fresh build of the backend image every Monday; the other scans here
+run by hand. ECR also scans every pushed image (`scan_on_push = true`, `infra/hub/ecr.tf`);
 results are in the ECR console per image.
 
 ## trivy: backend image (2026-10-03)
