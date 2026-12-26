@@ -171,7 +171,7 @@ See `backend/README.md` for the full setup, config table, and details.
 then the Compose stack for the integration tests, the MCP server's live
 test and both Playwright projects, then the stack stopped again.
 
-Frontend: Vitest 5.0, React Testing Library 16, jsdom. `pnpm test`
+Frontend: Vitest 5.1, React Testing Library 16, jsdom. `pnpm test`
 (from inside `frontend/`) runs `vitest run`; 206 tests in 22 files as of
 October 2026.
 
@@ -393,7 +393,7 @@ creation 5xx rate above 2%" for dev and prod (at least 10 requests in 5
 minutes), a webhook contact point to GitHub's `repository_dispatch` API
 (`GH_DISPATCH_TOKEN`), and the notification policy.
 
-**Versioning**: SemVer `SERVICE_VERSION` from git tags (latest release v1.0.0) via
+**Versioning**: SemVer `SERVICE_VERSION` from git tags (latest release v1.1.0) via
 `.github/scripts/service-version.sh`.
 
 ## Deployment and Release Gates
@@ -437,7 +437,9 @@ minutes), a webhook contact point to GitHub's `repository_dispatch` API
   the `dev` or `prod` environment, which only allow `main`, so PRs get
   `tofu fmt`, `tofu validate` and actionlint only; the plan runs in the
   dev deploy after merge. A PR plan job is a separate future project
-- Version sync: `pyproject.toml` and `package.json` are hardcoded (1.0.0, bumped by hand for v1.0.0); should sync with git tags
+- Version sync: `backend/pyproject.toml`, `mcp-server/pyproject.toml` (each with its
+  `uv.lock`) and `frontend/package.json` are hardcoded (1.1.0, bumped by hand for
+  v1.1.0); should sync with git tags
 - Package registry publishing (PyPI, npm) is not set up
 - Full backlog: `docs/tech-debt.md`
 

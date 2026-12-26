@@ -1,6 +1,6 @@
 [project]
 name = "hub-mcp-server"
-version = "1.0.0"
+version = "1.1.0"
 description = "MCP server exposing the Hub API to AI agents"
 requires-python = ">=3.12"
 dependencies = [
