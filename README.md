@@ -45,6 +45,7 @@ Hub-Platform is a personal hub for capturing ideas, scoring them, and tracking t
 - **Deployed**: Runs on AWS, with separate dev and prod environments, both live, and OpenTelemetry traces, metrics and logs in Grafana Cloud for dev and prod
 - **Self-healing dev**: an alert on real user impact (project creation failing) wakes an on-call agent that diagnoses it and rolls dev back to the previous image, with no human in the loop
 - **Hardened**: Security headers (strict CSP, HSTS), per-IP rate limits, usage caps and length limits, origin verification, scanned images and dependencies (see [security/SECURITY_CHECKLIST.md](security/SECURITY_CHECKLIST.md))
+- **Watched between releases**: a weekly health check opens a GitHub issue for new vulnerabilities, prod being down, or credentials about to expire, and Dependabot reports new advisories and opens the fix PRs (see [ops/HEALTH_CHECKS.md](ops/HEALTH_CHECKS.md))
 - **Resilient sign-in**: A slow or unreachable backend shows a retry screen instead of signing you out
 - **Frontend error reporting**: Browser errors and failed API calls are reported to the backend and land in Grafana Cloud
 - **AI-native development**: Built with Claude Code using spec-driven development, AI skills, and specialized subagents
@@ -481,6 +482,8 @@ flowchart LR
 
 A developer pushes code to main. GitHub Actions runs six checks: the OpenTofu and workflow checks (`tofu fmt` and `tofu validate` of `infra/`, and actionlint over every workflow, which also run on every pull request), plus unit tests (backend, frontend, MCP server and agent hook) with the backend, frontend and MCP lint, format and build checks, a dependency scan (pip-audit and pnpm audit over the backend, MCP server and frontend locks; HIGH and CRITICAL fail it) after the unit tests, a gitleaks history scan, backend integration tests against Postgres, and the Playwright E2E tests and the MCP server's live test against the Docker Compose stack (pull requests run only these checks). All six gate the deploy. If they pass, CI builds a Docker image, tags it with a timestamp and short SHA (e.g., 20261001-163457-83242da), and pushes it to the dev ECR repository (tags are immutable). It then points the bootstrap Lambda at the new image and runs it, which applies any database migrations; only then does it apply the rest of the dev infrastructure with OpenTofu, which switches the API Lambda to the new code. Finally it builds the frontend, uploads it to S3, and smoke-tests `/api/health`. After testing in dev, a release owner manually runs the promote workflow (typed confirmation plus a reviewer's approval), which copies the same image from dev ECR to prod ECR (no rebuild), runs the prod migrations the same way, deploys the image to the production Lambda, and builds and uploads the frontend. Every action is pinned to a commit SHA. Details: `ops/DEPLOYMENT.md`.
 
+Between pushes, `weekly-health.yml` runs every Monday: the dependency scans, a trivy scan of the backend image, prod's health, and whether the credentials that expire still work. It opens a GitHub issue if anything needs attention. Dependabot alerts and security updates cover new advisories in between, development dependencies included (`ops/HEALTH_CHECKS.md`).
+
 ### Environments
 
 **Development**
@@ -777,7 +780,7 @@ agent-hooks/
   tests/test_guard.py         Every deny/ask/allow rule, and the hook's JSON contract
 ```
 
-Backend unit tests each get their own in-memory SQLite database, so they don't need a running server. The integration tests need the Compose Postgres, and the Playwright tests need a backend (see below). As of October 2026: 600 backend unit and 38 integration tests, 206 frontend unit tests, 207 Playwright tests, 74 MCP server unit tests plus 1 live test, and 36 agent hook tests. `make test-all` runs every one of them in one command (Compose stack included); CI runs all of them on every push and pull request, along with the lint, format, build and OpenTofu checks.
+Backend unit tests each get their own in-memory SQLite database, so they don't need a running server. The integration tests need the Compose Postgres, and the Playwright tests need a backend (see below). As of December 2026: 628 backend unit and 38 integration tests, 206 frontend unit tests, 207 Playwright tests, 74 MCP server unit tests plus 1 live test, and 36 agent hook tests. `make test-all` runs every one of them in one command (Compose stack included); CI runs all of them on every push and pull request, along with the lint, format, build and OpenTofu checks.
 
 ### Running tests
 

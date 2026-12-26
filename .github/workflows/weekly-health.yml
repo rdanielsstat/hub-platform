@@ -1,0 +1,161 @@
+# Weekly health check: finds what goes wrong while nobody is pushing.
+# ci.yml only scans when something is pushed, so between pushes a new
+# advisory or an expiring credential goes unnoticed.
+#
+#   dependencies     the same scans and gate as ci.yml's dependency-scan
+#   image            trivy over a fresh build of the backend prod image
+#   prod-and-tokens  prod answers; GH_DISPATCH_TOKEN and GRAFANA_AUTH work
+#                    and have more than 14 days left
+#   report           opens (or comments on) one issue labeled health,
+#                    assigned to the repo owner; closes it once all pass
+#
+# It reads main and prod's public pages, and changes nothing but that
+# issue. No AWS access, so it can't scan the image prod is running: a
+# clean result means the next deploy is clean, not that prod is up to date.
+#
+# GitHub turns off scheduled workflows in a public repo after 60 days
+# without activity (ops/HEALTH_CHECKS.md, "Weekly health check").
+
+name: Weekly health
+
+on:
+  schedule:
+    - cron: "17 13 * * 1" # Mondays, 13:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: weekly-health
+  cancel-in-progress: false
+
+jobs:
+  # Keep in step with dependency-scan in ci.yml.
+  dependencies:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
+      - name: Backend and MCP server (pip-audit, fails on HIGH and above)
+        run: |
+          failed=0
+          for project in backend mcp-server; do
+            echo "== $project"
+            uv export --project "$project" --frozen --no-hashes --format requirements-txt \
+              -o "$RUNNER_TEMP/$project.txt" > /dev/null
+            # pip-audit exits 1 when it finds anything; the gate decides.
+            status=0
+            uvx pip-audit==2.10.1 --disable-pip --no-deps -r "$RUNNER_TEMP/$project.txt" \
+              --format json -o "$RUNNER_TEMP/$project.json" || status=$?
+            if [ "$status" -gt 1 ] || [ ! -s "$RUNNER_TEMP/$project.json" ]; then
+              echo "pip-audit did not complete (exit $status)"
+              failed=1
+              continue
+            fi
+            python3 .github/scripts/pip_audit_gate.py "$RUNNER_TEMP/$project.json" || failed=1
+          done
+          exit "$failed"
+
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        if: ${{ !cancelled() }}
+        with:
+          version: 12
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        if: ${{ !cancelled() }}
+        with:
+          node-version: 22
+      - name: Frontend (pnpm audit, fails on high and above)
+        if: ${{ !cancelled() }}
+        working-directory: frontend
+        run: pnpm audit --prod --audit-level high
+
+  image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      TRIVY_VERSION: 0.75.0
+      # sha256 of trivy_0.75.0_Linux-64bit.tar.gz, from the release's
+      # checksums file. Bump both together.
+      TRIVY_SHA256: c6e65abddb348e25f10549df887045629cf28cc72453cd1c63acb717316b3f3f
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install trivy
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -sSfL -o trivy.tar.gz \
+            "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          echo "${TRIVY_SHA256}  trivy.tar.gz" | sha256sum -c -
+          tar -xzf trivy.tar.gz trivy
+
+      - name: Build the prod image
+        run: docker build --pull --target prod -t hub-backend:scan backend
+
+      - name: Scan it (HIGH and CRITICAL with a fix available)
+        run: |
+          "$RUNNER_TEMP/trivy" image --scanners vuln --severity HIGH,CRITICAL \
+            --ignore-unfixed --exit-code 1 hub-backend:scan
+
+  prod-and-tokens:
+    # The tokens are only for main's own copy of the script.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      problems: ${{ steps.check.outputs.problems }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+
+      - name: Check prod and the credentials
+        id: check
+        env:
+          SITE_URL: https://hub.dnls.dev
+          GH_DISPATCH_TOKEN: ${{ secrets.GH_DISPATCH_TOKEN }}
+          GRAFANA_AUTH: ${{ secrets.GRAFANA_AUTH }}
+          GRAFANA_URL: ${{ vars.GRAFANA_URL }}
+        run: python .github/scripts/weekly_health.py check
+
+  report:
+    needs: [dependencies, image, prod-and-tokens]
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+
+      - name: Open, update or close the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NEEDS: ${{ toJSON(needs) }}
+          REPORT_FILE: ${{ runner.temp }}/report.md
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          python .github/scripts/weekly_health.py report
+          ISSUE=$(gh issue list --state open --label health --limit 1 --json number --jq '.[].number')
+          if [ ! -s "$REPORT_FILE" ]; then
+            if [ -n "$ISSUE" ]; then
+              gh issue close "$ISSUE" --comment "Every check passes now. Run: $RUN_URL"
+            fi
+          elif [ -n "$ISSUE" ]; then
+            gh issue comment "$ISSUE" --body-file "$REPORT_FILE"
+          else
+            gh label create health --color FBCA04 \
+              --description "Opened by the weekly health check" 2>/dev/null || true
+            gh issue create --title "Weekly health check: something needs attention" \
+              --label health --assignee "$GITHUB_REPOSITORY_OWNER" --body-file "$REPORT_FILE"
+          fi

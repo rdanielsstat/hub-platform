@@ -34,8 +34,9 @@ here and don't let this file drift from it.
 - `infra/`: OpenTofu infrastructure as code (bootstrap and hub workspaces for
   dev and prod). See `infra/BOOTSTRAP.md` for deployment setup.
 - `.github/workflows/`: CI/CD pipelines (`ci.yml`, `promote.yml`), the
-  on-call agent (`observability-alert-handler.yml`) and the dev rollback
-  it runs (`rollback-dev.yml`).
+  on-call agent (`observability-alert-handler.yml`), the dev rollback
+  it runs (`rollback-dev.yml`) and the weekly health check
+  (`weekly-health.yml`).
 - `docker-compose.yml` (repo root): the whole system for prod-parity
   testing: Postgres 17, bootstrap, the backend (`app`, :8000), and the
   frontend (`frontend`: nginx on :8080 serving the production build and
@@ -180,8 +181,8 @@ October 2026.
   queries to a landmark rather than the whole document to avoid matching hidden content.
 
 Backend: pytest 9.1, two layers told apart by the `integration` marker.
-`uv run pytest` (from inside `backend/`) runs the unit tests only: 600 tests in
-37 files as of October 2026, each with its own in-memory SQLite database.
+`uv run pytest` (from inside `backend/`) runs the unit tests only: 628 tests in
+38 files as of December 2026, each with its own in-memory SQLite database.
 `uv run pytest -m integration` runs `tests/integration/` (38 tests in 4 files)
 against the Docker Compose Postgres (`docker compose up -d --wait postgres`, or
 `make test-integration`), in a throwaway database built by the real
@@ -373,6 +374,13 @@ in `ci.yml`, `TF_VAR_otel_headers_prod` in `promote.yml`); they are not stored i
   A manual `workflow_dispatch` path (diagnosis only, reviewer approval) remains.
 - `rollback-dev.yml`: rolls dev back to the previous image (ECR), with a
   health check and a comment on the tracking issue; dev only.
+- `probe-dev.yml`: by hand, runs the rollback's create-project probe against
+  dev on its own.
+- `weekly-health.yml`: every Monday, the dependency scans, a trivy scan of
+  the backend image, prod's health, and whether `GH_DISPATCH_TOKEN` and
+  `GRAFANA_AUTH` work and aren't about to expire; opens an issue labeled
+  `health` if not (`ops/HEALTH_CHECKS.md`). Its dependency scans mirror
+  `dependency-scan` in `ci.yml`: change both together. No AWS access.
 
 **Observability**: Grafana Cloud over OTLP/HTTP (dev and prod Lambdas). Traces and
 metrics exported via OpenTelemetry SDK + FastAPI and SQLAlchemy instrumentation, plus
@@ -422,8 +430,9 @@ minutes), a webhook contact point to GitHub's `repository_dispatch` API
   https://hub.dnls.dev.
 
 **Not yet wired:**
-- bandit, trivy and the IaC scans still run by hand (`security-scanning` skill); CI runs
-  the dependency scan and gitleaks
+- bandit, the IaC scans and trivy over the frontend image still run by hand
+  (`security-scanning` skill); CI runs the dependency scan and gitleaks, and the
+  weekly health check runs trivy over the backend image
 - A real `tofu plan` on pull requests: the AWS role only trusts jobs in
   the `dev` or `prod` environment, which only allow `main`, so PRs get
   `tofu fmt`, `tofu validate` and actionlint only; the plan runs in the

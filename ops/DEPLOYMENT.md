@@ -410,13 +410,29 @@ data you need.
 
 A person rotates these credentials, never an agent: each step creates or
 revokes a credential or changes a GitHub secret. Never print a token
-value; the local `infra/.env` is named here, not shown.
+value; the local `infra/.env` is named here, not shown. The weekly health
+check opens an issue when `GRAFANA_AUTH` or `GH_DISPATCH_TOKEN` stops
+working or has 14 days or less left (`ops/HEALTH_CHECKS.md`). Update the
+dates here after each rotation.
 
 | Credential | What it is | Expires | How to rotate |
 |---|---|---|---|
-| `GRAFANA_AUTH` | Grafana service account token on the service account `terraform-local` | 2026-12-18 | Create a new token on the same service account. Update the GitHub secret `GRAFANA_AUTH` and the local `infra/.env`. Run `gh workflow run ci.yml --ref main` and watch it pass, then delete the old token in Grafana. |
-| `GH_DISPATCH_TOKEN` | Fine-grained personal access token `grafana-webhook`, which Grafana uses to call `repository_dispatch` | 2026-12-29 | Create a new token for `rdanielsstat/hub-platform` with Contents read and write, Actions read and write, and Metadata read. Update the GitHub secret `GH_DISPATCH_TOKEN`. Run `gh workflow run ci.yml --ref main`, so OpenTofu writes the new token into the `hub-oncall-github-dispatch` contact point. Press Test on that contact point in Grafana, then delete the old token. |
+| `GRAFANA_AUTH` | Grafana service account token on the service account `terraform-local` | 2027-03-27 | Create a new token on the same service account. Update the GitHub secret `GRAFANA_AUTH` and the local `infra/.env`. Run `gh workflow run ci.yml --ref main` and watch it pass, then delete the old token in Grafana. |
+| `GH_DISPATCH_TOKEN` | Fine-grained personal access token `grafana-webhook`, which Grafana uses to call `repository_dispatch` | 2027-03-26 | Create a new token for `rdanielsstat/hub-platform` with Contents read and write, Actions read and write, and Metadata read. Update the GitHub secret `GH_DISPATCH_TOKEN`. Run `gh workflow run ci.yml --ref main`, so OpenTofu writes the new token into the `hub-oncall-github-dispatch` contact point. Check the new token with the command below, then delete the old one. |
 | `CLOUDFLARE_API_TOKEN` | Cloudflare API token with DNS Edit and Zone Read, scoped to `dnls.dev` only | Not recorded | Create the new token. Update the GitHub secret `CLOUDFLARE_API_TOKEN`. Run the dev deploy (`gh workflow run ci.yml --ref main`), then revoke the old token. |
+
+To check a new `GH_DISPATCH_TOKEN`, run this, paste the token (nothing
+shows) and press Enter. Grafana may not show a Test button on a contact
+point managed by OpenTofu, so this makes the same GitHub call directly:
+
+```bash
+read -rs T && printf 'Authorization: Bearer %s' "$T" | curl -s -w 'HTTP %{http_code}\n' -H @- -H 'Accept: application/vnd.github+json' -d '{"event_type":"token-test"}' https://api.github.com/repos/rdanielsstat/hub-platform/dispatches; unset T
+```
+
+`HTTP 204` means the token works. `401` is a wrong or cut-off token; `403`
+or `404` is a missing permission or no access to this repository. No
+workflow listens for `token-test`, so it can't start the on-call agent or
+a rollback.
 
 ### Grafana service account role
 

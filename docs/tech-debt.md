@@ -68,6 +68,9 @@
   free plan.
 - Dependency scans in CI: done (2026-10-04, `dependency-scan` job, gates
   the deploy on HIGH and CRITICAL).
+- Scans between pushes: done (2026-12-26, `weekly-health.yml` and
+  Dependabot). Two `react-router` advisories had gone unnoticed because
+  scans only ran on a push (`ops/HEALTH_CHECKS.md`).
 - Protect `main` against force-pushes and deletion: done (2026-10-04,
   ruleset `protect-main`; found in the PR audit).
 - Alerting on user impact, as code, with an on-call agent that wakes on it

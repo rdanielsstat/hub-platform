@@ -117,6 +117,9 @@ Prod alerts route only to the dispatch contact point: the on-call agent
 diagnoses them and opens an issue. No email routing is configured for
 prod; that is an open decision (`docs/tech-debt.md`).
 
+These alerts cover live traffic. New advisories and expiring credentials
+are caught by the weekly health check (`ops/HEALTH_CHECKS.md`).
+
 Worth adding: a 5xx-rate alert across all endpoints, a p95 latency
 alert on `auth_me_get`, and a rate alert on `client_errors_post_total`.
 

@@ -7,6 +7,11 @@ comes from the git tag (`.github/scripts/service-version.sh`).
 ## [Unreleased]
 
 ### Added
+- Weekly health check (`.github/workflows/weekly-health.yml`): dependency
+  scans, a trivy scan of the backend image, prod's health, and the state
+  and expiry of `GH_DISPATCH_TOKEN` and `GRAFANA_AUTH`; opens a GitHub
+  issue when something needs attention and closes it when it's fixed
+- Dependabot alerts and security updates turned on (2026-12-26)
 - On-call agent wakes on its own: a Grafana alert reaches
   `observability-alert-handler.yml` through `repository_dispatch`
   (`grafana-alert`); it triages the payload, opens a tracking issue, posts
@@ -86,6 +91,10 @@ comes from the git tag (`.github/scripts/service-version.sh`).
     `main` only
   - Sign-up's 409 for a registered email kept, with the reasoning
     recorded (`security/RATE_LIMITING.md`)
+- `react-router-dom` bumped to 7.18.5 (GHSA-2rq8-3rm6-2w8f and
+  GHSA-qhgm-jj2j-75wj, both high)
+- `dnspython` bumped to 2.9.2 in the backend lock (CVE-2026-114605, high)
+- `GRAFANA_AUTH` and `GH_DISPATCH_TOKEN` rotated on 2026-12-26
 - Compose frontend image: OS packages upgraded at build (fixes a MEDIUM
   zlib CVE), non-root, healthcheck, no nginx version in responses
 - Data policy states that the opt-in MCP server returns a user's own data
@@ -116,16 +125,19 @@ comes from the git tag (`.github/scripts/service-version.sh`).
   longer points at a removed runbook step
 - `docs/permissions.md`: the webhook-triggered on-call agent and the dev
   rollback marked done; `docs/repo-inventory.md` test counts and checks
+- `ops/DEPLOYMENT.md`: a new `GH_DISPATCH_TOKEN` is checked with a direct
+  GitHub API call instead of Grafana's Test button
 - README lists every `make` target (new "Make Targets" section)
 - README's AI workflow section documents the tools and their roles, the
   prompt log, context files, and manual review and verification; Mermaid
   architecture and CI/CD diagrams replace the placeholders
 
 ### Testing
-- 204 Playwright E2E tests (a phone-width check that every form field is
+- 207 Playwright E2E tests (a phone-width check that every form field is
   16px or larger; the Compose frontend container's headers, routing,
   proxy and a browser journey)
-- 459 backend unit tests (login CSRF, Dockerfile, workflow permissions)
+- 628 backend unit tests (login CSRF, Dockerfile, workflow permissions,
+  weekly health check)
 - 74 MCP server unit tests and a live test; 36 guard hook tests
 
 ## [1.0.0] - 2026-10-03
