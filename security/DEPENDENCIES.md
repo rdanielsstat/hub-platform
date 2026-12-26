@@ -21,6 +21,8 @@ results table.
 | bandit 1.9.4 (medium and above) | 2026-10-13 | `mcp-server/hub_mcp/`, `agent-hooks/guard.py` | No issues |
 | trivy 0.75.0 (image and config) | 2026-10-13 | Backend `prod` image (local build) and `backend/Dockerfile` | Image: 3 HIGH, 5 MEDIUM, 1 LOW, 5 UNKNOWN, all in the bundled `aws-lambda-rie` (Go stdlib 1.26.7), unreachable in Lambda; binary removed, 0 after. Config: DS-0002, DS-0026, fixed in the dev stage, 0 after. `security/IAC_SCANS.md` |
 | trivy 0.75.0 (image and config) | 2026-10-13 | Local Compose frontend image (nginx) and `frontend/Dockerfile` | 1 MEDIUM (zlib) and 1 LOW config finding, both fixed; 0 after. `security/IAC_SCANS.md` |
+| pnpm audit --prod | 2026-12-26 | Frontend production dependencies | 2 HIGH: `react-router` 7.18.4 (GHSA-2rq8-3rm6-2w8f, GHSA-qhgm-jj2j-75wj). `react-router-dom` bumped to 7.18.5; no known vulnerabilities after |
+| pip-audit 2.10.1, with the CI severity gate | 2026-12-26 | Backend and MCP server locks | 0 HIGH or above. MODERATE, not blocking: `opentelemetry-api` (CVE-2026-126360, fixed in 1.45.2) in both, and CVE-2026-114603 (fixed in 1.45.1) in the backend |
 
 Commands used:
 
@@ -132,9 +134,11 @@ finding.
   pinning would cover tampering. Pinning by digest (and bumping it
   deliberately) would close that; Dependabot or Renovate could do the
   bumping.
-- No automated dependency update PRs (Dependabot or Renovate) yet, so
-  updates happen when someone runs `uv lock --upgrade` or
-  `pnpm update`.
+- New advisories between pushes: the weekly health check runs the same
+  scans every Monday, and Dependabot alerts and security updates cover the
+  time between (`ops/HEALTH_CHECKS.md`, with how to turn Dependabot on).
+  Routine version updates are still by hand (`uv lock --upgrade`,
+  `pnpm update`).
 - GitHub Actions: pinned to full commit SHAs in every workflow since
   2026-10-03, with the version in a trailing comment
   (`uses: actions/checkout@<sha> # v7.0.1`). A moved or hijacked tag

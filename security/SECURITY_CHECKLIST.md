@@ -84,6 +84,7 @@ Legend: **Done** (implemented, and tested or configured in code),
 | Every CI check gates the dev deploy | Verified | `deploy-dev` needs `test`, `dependency-scan`, `secrets-scan`, `integration`, `e2e`; run timings show the deploy starting only after the last check |
 | ECR image tags immutable | Verified | `infra/hub/ecr.tf`; `imageTagMutability: IMMUTABLE` on the prod repository; `promote.yml` skips re-copying an existing tag |
 | Dependency scans in CI | Verified | `dependency-scan` job, gates the deploy on HIGH and CRITICAL; gate tested against known HIGH, MODERATE-only and unknown-severity cases (`security/DEPENDENCIES.md`) |
+| Scheduled scans between pushes | Done | `weekly-health.yml`, every Monday: dependency scans, trivy over the backend image, prod, credential expiry; opens an issue (`ops/HEALTH_CHECKS.md`); `backend/tests/test_weekly_health.py` |
 | PR audit | Done | `security/PR_AUDIT.md` (PR #5, ec830d6, f34d327) |
 | Agent guardrail: no commits, deploys or secret access by a coding agent | Done | `agent-hooks/guard.py` (Claude Code `PreToolUse`, `.claude/settings.json`); `agent-hooks/tests/test_guard.py`; confirmed live 2026-10-13 (a `git commit --dry-run` was denied) |
 | Operational diagnosis run | Done | `security/OPERATIONAL_DIAGNOSIS.md` (drills: run 37164038288; the automatic rollback, run 39069607931, 2026-10-17) |

@@ -107,8 +107,8 @@ The rest of the repository configuration the workflows read, by name
 | `TF_VAR_OTEL_EXPORTER_OTLP_ENDPOINT_PROD`, `TF_VAR_OTEL_EXPORTER_OTLP_HEADERS_PROD` | secrets | `prod` environment | prod Lambda telemetry |
 | `TRUSTED_PROXY_IPS` | variable | `dev` and `prod` environments | Cloudflare's ranges (`ops/DEPLOYMENT.md`); required, OpenTofu refuses an empty value |
 | `GRAFANA_URL` | variable | repo | the Grafana provider (`infra/hub/grafana.tf`) |
-| `GRAFANA_AUTH` | secret | repo | the Grafana provider's service account token |
-| `GH_DISPATCH_TOKEN` | secret | repo | the alert contact point's call to GitHub's `repository_dispatch` API: a fine-grained token for this repository only, Contents read and write |
+| `GRAFANA_AUTH` | secret | repo | the Grafana provider's service account token; the weekly health check (`weekly-health.yml`) |
+| `GH_DISPATCH_TOKEN` | secret | repo | the alert contact point's call to GitHub's `repository_dispatch` API: a fine-grained token for this repository only, Contents read and write; the weekly health check |
 | `OPENAI_API_KEY` | secret | repo | the on-call agent's diagnosis |
 | `FAULT_INJECT_5XX` | variable | `dev` environment only, unset normally | the on-call drill (`security/OPERATIONAL_DIAGNOSIS.md`) |
 

@@ -99,7 +99,7 @@ Dependencies (`backend/uv.lock`): alembic 1.20.0, argon2-cffi 25.1.0, boto3 1.43
 
 | Suite | Runner | Count | Command |
 |---|---|---|---|
-| Backend unit | pytest 9.1.1 | 600 tests, 37 files | `cd backend && uv run pytest` |
+| Backend unit | pytest 9.1.1 | 628 tests, 38 files | `cd backend && uv run pytest` |
 | Backend integration | pytest, real Postgres 17 | 38 tests, 4 files | `make test-integration` |
 | Frontend unit | Vitest 5.0.1 + RTL 16 + jsdom | 206 tests, 22 files | `cd frontend && pnpm test` |
 | E2E | Playwright 1.63.0 (Chromium) | 207 tests: `api.spec.ts` 106, `app.spec.ts` 91, `integration.spec.ts` 10 | `make test-e2e`, `make test-e2e-docker` |
@@ -127,6 +127,7 @@ Dependencies (`backend/uv.lock`): alembic 1.20.0, argon2-cffi 25.1.0, boto3 1.43
   - `promote.yml`: manual, typed confirmation plus reviewer approval; copies the dev image (skipped if prod has the tag), migrates, applies prod, deploys the frontend, smoke-tests.
   - `observability-alert-handler.yml`: the on-call agent, started by the Grafana alert (`repository_dispatch`): triage, tracking issue, OpenAI diagnosis, dev rollback. Manual diagnosis path with reviewer approval.
   - `rollback-dev.yml`: rolls dev back to the previous image, health check, issue comment; dev only.
+  - `weekly-health.yml`: every Monday, dependency scans, trivy over the backend image, prod health, credential expiry; opens an issue labeled `health`.
 - Repository: public; ruleset `protect-main` blocks force-pushes and deletion of `main`.
 - Observability: dev and prod export traces, metrics and logs to Grafana Cloud. Alerting as code in `infra/hub/grafana.tf` (project creation 5xx rate, dev and prod).
 
