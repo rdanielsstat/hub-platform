@@ -417,7 +417,7 @@ dates here after each rotation.
 
 | Credential | What it is | Expires | How to rotate |
 |---|---|---|---|
-| `GRAFANA_AUTH` | Grafana service account token on the service account `terraform-local` | 2027-03-27 | Create a new token on the same service account. Update the GitHub secret `GRAFANA_AUTH` and the local `infra/.env`. Run `gh workflow run ci.yml --ref main` and watch it pass, then delete the old token in Grafana. |
+| `GRAFANA_AUTH` | Token `terraform-local` on the Grafana service account `grafana` | 2027-03-27 | Create a new token on the same service account. Update the GitHub secret `GRAFANA_AUTH` and the local `infra/.env`. Run `gh workflow run ci.yml --ref main` and watch it pass, then delete the old token in Grafana. |
 | `GH_DISPATCH_TOKEN` | Fine-grained personal access token `grafana-webhook`, which Grafana uses to call `repository_dispatch` | 2027-03-26 | Create a new token for `rdanielsstat/hub-platform` with Contents read and write, Actions read and write, and Metadata read. Update the GitHub secret `GH_DISPATCH_TOKEN`. Run `gh workflow run ci.yml --ref main`, so OpenTofu writes the new token into the `hub-oncall-github-dispatch` contact point. Check the new token with the command below, then delete the old one. |
 | `CLOUDFLARE_API_TOKEN` | Cloudflare API token with DNS Edit and Zone Read, scoped to `dnls.dev` only | Not recorded | Create the new token. Update the GitHub secret `CLOUDFLARE_API_TOKEN`. Run the dev deploy (`gh workflow run ci.yml --ref main`), then revoke the old token. |
 
@@ -436,7 +436,7 @@ a rollback.
 
 ### Grafana service account role
 
-`terraform-local` has the Admin role, because the Editor role lacked
+The service account `grafana` has the Admin role, because the Editor role lacked
 `folders:read` on this stack (the apply error on 2026-10-17). This
 Grafana Cloud plan has no custom roles, so Admin is kept and recorded
 here.

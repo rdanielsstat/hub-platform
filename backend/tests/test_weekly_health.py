@@ -22,7 +22,7 @@ NOW = datetime(2027, 1, 4, 13, 17, tzinfo=UTC)
 SITE = "https://hub.example"
 GRAFANA = "https://grafana.example"
 REPO = "https://api.github.com/repos/owner/repo"
-SEARCH = f"{GRAFANA}/api/serviceaccounts/search?query=terraform-local"
+SEARCH = f"{GRAFANA}/api/serviceaccounts/search?query=grafana"
 TOKENS = f"{GRAFANA}/api/serviceaccounts/7/tokens"
 ENV = {
     "SITE_URL": SITE,
@@ -45,7 +45,13 @@ def _answers(
     headers = {}
     if github_expiry:
         headers["github-authentication-token-expiration"] = github_expiry
-    accounts = {"serviceAccounts": [{"id": 7, "name": "terraform-local"}]}
+    # The search matches part of a name, so a similar account comes back too.
+    accounts = {
+        "serviceAccounts": [
+            {"id": 3, "name": "grafana-other"},
+            {"id": 7, "name": "Grafana"},
+        ]
+    }
     return {
         f"{SITE}/": (200, {}, b""),
         f"{SITE}/api/health": (200, {}, b""),
