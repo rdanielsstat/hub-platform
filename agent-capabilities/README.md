@@ -16,7 +16,7 @@ work together as a team: `AGENT_TEAM.md`.
 | Capability | Kind | Where | Invoked by | Can | Cannot |
 |---|---|---|---|---|---|
 | Project instructions | Context | `AGENTS.md` | Read by every agent at the start of a session | (instructions) | |
-| `release` | Skill (reusable workflow) | `.claude/skills/release/SKILL.md` | A human asking to release | Tag, push a tag and `main` (dev deploys through CI), verify dev | Promote to prod; push without the human confirming (the hook asks) |
+| `release` | Skill (reusable workflow) | `.claude/skills/release/SKILL.md` | A human asking to release | Prepare the release PR (version bump, changelog) and the release notes; verify the dev deploy, the tag and prod | Commit, merge or promote to prod; push or tag without the human confirming (the hook asks) |
 | `e2e-testing` | Skill | `.claude/skills/e2e-testing/SKILL.md` | A human asking to run or check the E2E tests | Start a local backend, run Playwright, report | Change fixtures without asking; commit fixes |
 | `security-scanning` | Skill | `.claude/skills/security-scanning/SKILL.md` | A human, before a release or for an audit | Run pip-audit, pnpm audit, bandit, trufflehog, trivy, the IaC scans; report | Commit fixes; rewrite history |
 | `design-review` | Skill | `.claude/skills/design-review/SKILL.md` | A human, on demand or quarterly | Audit the UI, research tools, recommend | Change the code |

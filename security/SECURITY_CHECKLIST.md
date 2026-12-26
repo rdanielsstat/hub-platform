@@ -2,7 +2,8 @@
 
 Pre-launch security validation: what's been checked, with evidence, and
 what's still open. Update the date and the status column whenever an
-item changes. Last reviewed: 2026-10-13.
+item changes. Last reviewed: 2026-10-13 (dependency
+and image scan rows updated 2026-12-26).
 
 Legend: **Done** (implemented, and tested or configured in code),
 **Verified** (also confirmed by hand on a deployed environment),
@@ -78,8 +79,8 @@ Legend: **Done** (implemented, and tested or configured in code),
 | Item | Status | Evidence |
 |---|---|---|
 | Secret scan of full history on every PR and push, gating deploys | Done | `security/GITLEAKS_CONFIG.md` |
-| Dependency audit (pip-audit, pnpm audit) | Verified | Runs in CI on every push (`dependency-scan`), over the backend, MCP server and frontend locks; clean on run 37164319484 (2026-10-04); MCP server lock clean locally with the same gate (2026-10-13); `security/DEPENDENCIES.md` |
-| Container image scan (trivy) | Done | Backend, 2026-10-03: 8 HIGH in the base image fixed in the Dockerfile; patched build has no CRITICAL/HIGH/MEDIUM/LOW. Rescan 2026-10-13: 3 HIGH, 5 MEDIUM in the bundled Lambda emulator, unreachable in Lambda; the binary is now removed, 0 findings, handler verified; absence confirmed on the deployed prod image (digest `sha256:9bcd0e4c...6cec1b42`, `ls` exit 2, run by the owner, 2026-10-13), no Go binary scan of that image run; `trivy config` clean (dev stage non-root). ECR also scans on push. Local Compose frontend (nginx), 2026-10-13: 1 MEDIUM (zlib) fixed by an OS upgrade at build; no findings after, and `trivy config` clean on its Dockerfile. `security/IAC_SCANS.md` |
+| Dependency audit (pip-audit, pnpm audit) | Verified | Runs in CI on every push (`dependency-scan`), over the backend, MCP server and frontend locks; clean on run 37164319484 (2026-10-04); MCP server lock clean locally with the same gate (2026-10-13); all three clean for v1.1.0, dev dependencies included (2026-12-26); repeated every Monday by the weekly health check, with Dependabot alerts in between; `security/DEPENDENCIES.md` |
+| Container image scan (trivy) | Done | Backend, 2026-10-03: 8 HIGH in the base image fixed in the Dockerfile; patched build has no CRITICAL/HIGH/MEDIUM/LOW. Rescan 2026-10-13: 3 HIGH, 5 MEDIUM in the bundled Lambda emulator, unreachable in Lambda; the binary is now removed, 0 findings, handler verified; absence confirmed on the deployed prod image (digest `sha256:9bcd0e4c...6cec1b42`, `ls` exit 2, run by the owner, 2026-10-13), no Go binary scan of that image run; `trivy config` clean (dev stage non-root). ECR also scans on push. Fresh build 2026-12-26: no fixable HIGH or CRITICAL; the weekly health check repeats it every Monday. Local Compose frontend (nginx), 2026-10-13: 1 MEDIUM (zlib) fixed by an OS upgrade at build; no findings after, and `trivy config` clean on its Dockerfile. `security/IAC_SCANS.md` |
 | GitHub Actions pinned to commit SHAs | Verified | Every `uses:` in `.github/workflows/` since 2026-10-03; CI has run green on the pins |
 | Every CI check gates the dev deploy | Verified | `deploy-dev` needs `test`, `dependency-scan`, `secrets-scan`, `integration`, `e2e`; run timings show the deploy starting only after the last check |
 | ECR image tags immutable | Verified | `infra/hub/ecr.tf`; `imageTagMutability: IMMUTABLE` on the prod repository; `promote.yml` skips re-copying an existing tag |

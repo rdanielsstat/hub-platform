@@ -135,8 +135,8 @@ finding.
   stage now applies OS security updates itself (`dnf upgrade
   --releasever=latest`) and removes pip, so staleness is covered; digest
   pinning would cover tampering. Pinning by digest (and bumping it
-  deliberately) would close that; Dependabot or Renovate could do the
-  bumping.
+  deliberately) would close that; Dependabot version updates (not set up;
+  only its alerts and security updates are on) could do the bumping.
 - New advisories between pushes: the weekly health check runs the same
   scans every Monday, and Dependabot alerts and security updates cover the
   time between, development dependencies included (both on since
@@ -161,5 +161,6 @@ finding.
   or a severity it can't determine. Tested against a known HIGH (jinja2
   2.10: fails), a MODERATE-only set (requests 2.31.0: passes with
   warnings), an unknown severity (fails) and the real lock (passes); the
-  pnpm gate against lodash 4.17.20 (2 high: fails at `high`). trivy still
-  runs by hand (it needs the built image); ECR scans every pushed image.
+  pnpm gate against lodash 4.17.20 (2 high: fails at `high`). trivy runs
+  over a fresh build of the backend image every Monday (`weekly-health.yml`),
+  and by hand over the frontend image; ECR scans every pushed image.

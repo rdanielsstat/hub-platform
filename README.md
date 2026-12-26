@@ -2,6 +2,11 @@
 
 A personal idea management system for capturing, triaging, and tracking ideas from spark to graduation. Built with AI assistance, containerized infrastructure, and production-grade observability.
 
+[![CI](https://github.com/rdanielsstat/hub-platform/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/rdanielsstat/hub-platform/actions/workflows/ci.yml)
+[![Weekly health](https://github.com/rdanielsstat/hub-platform/actions/workflows/weekly-health.yml/badge.svg?branch=main)](https://github.com/rdanielsstat/hub-platform/actions/workflows/weekly-health.yml)
+[![Latest release](https://img.shields.io/github/v/release/rdanielsstat/hub-platform)](https://github.com/rdanielsstat/hub-platform/releases/latest)
+[![License: MIT](https://img.shields.io/github/license/rdanielsstat/hub-platform)](LICENSE)
+
 [![Python 3.12](https://img.shields.io/badge/Python-3.12-blue.svg)](https://www.python.org/downloads/)
 [![FastAPI 0.141](https://img.shields.io/badge/FastAPI-0.141-009688.svg)](https://fastapi.tiangolo.com/)
 [![React 19](https://img.shields.io/badge/React-19-61dafb.svg)](https://react.dev)
@@ -11,6 +16,9 @@ A personal idea management system for capturing, triaging, and tracking ideas fr
 [![AWS Lambda](https://img.shields.io/badge/AWS-Lambda-FF9900.svg)](https://aws.amazon.com/lambda/)
 [![Grafana](https://img.shields.io/badge/Grafana-Observability-F2CC0C.svg)](https://grafana.com/)
 [![Docker](https://img.shields.io/badge/Docker-Containerized-2496ed.svg)](https://www.docker.com/)
+[![OpenTofu 1.12](https://img.shields.io/badge/OpenTofu-1.12-FFDA18.svg)](infra/BOOTSTRAP.md)
+[![Playwright](https://img.shields.io/badge/Playwright-E2E%20tests-2EAD33.svg)](frontend/README.md)
+[![MCP server](https://img.shields.io/badge/MCP-Server-6e56cf.svg)](mcp-server/README.md)
 
 **Live environments:**
 - Development: https://hub-dev.dnls.dev
@@ -501,30 +509,19 @@ Between pushes, `weekly-health.yml` runs every Monday: the dependency scans, a t
 
 ### Release Process
 
-**Creating a release:**
+1. Open a release PR: bump the version in `backend/pyproject.toml`, `mcp-server/pyproject.toml` (and each `uv.lock`) and `frontend/package.json`, and move `CHANGELOG.md`'s Unreleased entries under the new version.
+2. Merge it once CI is green. The merge deploys dev; check https://hub-dev.dnls.dev.
+3. Tag the commit dev is running. Tags don't trigger CI:
 
-```bash
-# On main branch, verify clean state
-git status
+   ```bash
+   git tag -a vX.Y.Z -m "Release vX.Y.Z"
+   git push origin vX.Y.Z
+   ```
 
-# Determine next version (using git describe)
-git describe --tags --long --match 'v[0-9]*.[0-9]*.[0-9]*'
+4. Promote to production (Actions > Promote to production). Prod gets dev's exact backend image and reports `X.Y.Z` as its `SERVICE_VERSION`; dev reports it from its next deploy.
+5. Publish the GitHub Release with the version's changelog section as its notes.
 
-# Tag the release
-git tag -a v0.2.0 -m "Release v0.2.0"
-
-# Push tag and code to main
-git push origin v0.2.0
-git push origin main
-```
-
-After pushing:
-1. CI builds and deploys to dev (tag doesn't trigger CI; next push to main does)
-2. SERVICE_VERSION updates to the semantic version on dev Lambda
-3. Verify the release at https://hub-dev.dnls.dev
-4. Manually promote to production via GitHub Actions workflow
-
-For detailed release workflow, see `.claude/skills/release/SKILL.md`.
+For the detailed workflow, see `.claude/skills/release/SKILL.md`.
 
 ### Scaling and Infrastructure
 

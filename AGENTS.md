@@ -271,9 +271,9 @@ Skills are discoverable workflows that agents load automatically. They live in `
 
 Current skills:
 
-- **release**: Document and execute the release workflow: tag a version, push the tag and code to main, verify dev deployment, and document what was released. Based on the current workflow (tag only affects next dev deploy; no automated package registry publishing yet).
+- **release**: The release workflow, in order: release PR (version bump and changelog), merge and dev deploy, tag the deployed commit, promote to prod, publish the GitHub Release. The agent prepares and verifies; the human commits, merges, tags, promotes and publishes.
 - **e2e-testing**: Run Playwright E2E tests, validate test fixtures, report results and edge cases. For local runs and feature validation; CI runs the same suites on every push.
-- **security-scanning**: Run static security checks (dependencies, secrets, code patterns). CI already runs the dependency scan and gitleaks on every push; the skill adds bandit, trivy and the IaC scans, run by hand before releases (results in `security/`).
+- **security-scanning**: Run static security checks (dependencies, secrets, code patterns). CI already runs the dependency scan and gitleaks on every push; the weekly health check adds trivy over the backend image; the skill adds bandit, trivy over both images and the IaC scans, run by hand before releases (results in `security/`).
 - **design-review**: Audit current UI/UX against best practices; review component library, layout efficiency, and data presentation; research emerging design tools and frameworks; report improvements, new affordances (buttons, controls), layout reorganization, and tool swap recommendations. Run on demand or periodically (quarterly suggested).
 
 ## Subagents
@@ -411,14 +411,15 @@ minutes), a webhook contact point to GitHub's `repository_dispatch` API
 - Build and push backend image to dev ECR (timestamp-sha tag, e.g., 20260930-123456-abc123)
 - Deploy to dev Lambda (runs migrations via the bootstrap Lambda first, then applies infra, rebuilds frontend, smoke-tests /api/health)
 
-**Tagging a release (manual, semantic versioning):**
-- From main at the commit you want to release: `git tag -a vX.Y.Z -m "Release vX.Y.Z"`
-- Push the tag: `git push origin vX.Y.Z`
-- Tags do not trigger CI. The tag takes effect on the next push to main, when `service-version.sh`
-  extracts it and sets `SERVICE_VERSION` (reported in telemetry on dev Lambda). Prod gets
-  the version of the promoted image's commit when `promote.yml` runs.
-- If HEAD is exactly the tagged commit, dev reports `SERVICE_VERSION=X.Y.Z`; otherwise
-  `SERVICE_VERSION=X.Y.Z+N.g<sha>`.
+**Tagging a release (manual, semantic versioning; full steps in the `release` skill):**
+- Order: release PR (version bump and `CHANGELOG.md`), merge, dev deploys,
+  tag, promote, GitHub Release
+- Tag the commit dev is running, after its deploy succeeds:
+  `git tag -a vX.Y.Z -m "Release vX.Y.Z"`, then `git push origin vX.Y.Z`
+- Tags do not trigger CI. `promote.yml` runs `service-version.sh` on the
+  promoted image's commit, so prod reports `SERVICE_VERSION=X.Y.Z`. Dev
+  keeps the version it was deployed with until its next deploy, then
+  reports `X.Y.Z`, or `X.Y.Z+N.g<sha>` once `main` is N commits past the tag.
 
 **Promoting to prod (manual, workflow_dispatch):**
 - Copies the current backend image from dev ECR to prod ECR (no rebuild, exact bytes; skipped if prod already has the tag)

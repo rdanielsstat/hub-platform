@@ -47,14 +47,14 @@ Skills are workflows that agents execute at human request. The human invokes the
 - Access production databases or logs
 - Run destructive commands (force push, rebase main, etc.)
 
-One exception to "deploy": the release skill pushes to `main`, which deploys to dev automatically through CI. It never deploys to prod.
+The release skill is no exception: it prepares the release and checks each step, but the human merges the PR (which deploys dev through CI) and runs `promote.yml` for prod.
 
 ### Skill-specific details
 
 **release skill**:
-- Can: Tag, push tags, push to `main` (which deploys dev only, through CI), wait for the dev deployment, verify SERVICE_VERSION
-- Cannot: Deploy to prod (human does via promote.yml)
-- Cannot: Modify version in source files (pyproject.toml, package.json); documents that they're out of sync
+- Can: Bump the version in the source files and lockfiles, update `CHANGELOG.md`, draft the release notes, watch the dev and promote runs, verify SERVICE_VERSION
+- Cannot: Commit, merge, or deploy to prod (human does via promote.yml)
+- Tags, pushes and `gh release create` are the human's to run; the guard hook asks first if the agent tries
 
 **security-scanning skill**:
 - Can: Run pip-audit, pnpm audit, bandit, truffleHog, ESLint, license checks
@@ -202,6 +202,8 @@ Custom agents respond to external events. The on-call agent is started by a Graf
 - `rollback-dev.yml`: Dev rollback to the previous image, called by the on-call agent or started by hand
 - `ci.yml`: Unit tests, dependency scan, gitleaks, integration and E2E tests and the OpenTofu checks run automatically on PR/push (no agent involved)
 - `promote.yml`: Human-triggered promotion to prod
+- `probe-dev.yml`: By hand, runs the rollback's create-project probe against dev on its own
+- `weekly-health.yml`: Every Monday, dependency and image scans, prod's health and the two tokens' expiry; opens an issue labeled `health` (no agent involved, no AWS access)
 
 **Agent permissions in CI**:
 - Read-only: repository files, secrets (used via GitHub contexts)
@@ -344,7 +346,7 @@ To audit what an agent did:
 ## Future Enhancements
 
 - **Automated testing gates**: done. Unit, integration and E2E tests run in CI and gate the dev deploy.
-- **Automated security gates**: partly done. The dependency scan blocks on HIGH/CRITICAL and gitleaks blocks on any secret; bandit, trivy and the IaC scans still run by hand.
+- **Automated security gates**: partly done. The dependency scan blocks on HIGH/CRITICAL and gitleaks blocks on any secret; the weekly health check runs trivy over the backend image and reports by issue; bandit, the IaC scans and trivy over the frontend image still run by hand.
 - **Webhook-triggered on-call**: done (2026-10-17). Grafana alerts start the on-call agent through `repository_dispatch`.
 - **Automated remediation**: done for dev only (2026-10-17): the on-call agent rolls dev back to an image from a different commit, with no approval; prod stays diagnosis only.
 - **Feedback loop**: On-call engineer rates diagnoses (correct/incorrect); feedback used to improve future diagnoses

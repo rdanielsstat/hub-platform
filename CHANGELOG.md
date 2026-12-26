@@ -6,6 +6,13 @@ comes from the git tag (`.github/scripts/service-version.sh`).
 
 ## [Unreleased]
 
+### Documentation
+- Release process rewritten in the order releases are made (release PR,
+  dev deploy, tag, promote, GitHub Release), in the `release` skill,
+  `README.md` and `AGENTS.md`
+- Weekly health check, Dependabot, scan results, versions and counts
+  brought up to date across the docs
+
 ## [1.1.0] - 2026-12-26
 
 ### Added
