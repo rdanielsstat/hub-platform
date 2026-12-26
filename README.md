@@ -167,7 +167,7 @@ flowchart LR
 - Tailwind CSS 4.3 + shadcn/ui (base-nova neutral)
 - Component library: @base-ui/react 1.5 (headless), lucide-react for icons
 - State management: React Context (no external library)
-- Testing: Vitest 5.0 + React Testing Library 16
+- Testing: Vitest 5.1 + React Testing Library 16
 - Dashboard with filtering and sorting
 - Quick capture form and detailed project view
 
@@ -231,7 +231,7 @@ shadcn/ui (base-nova)           Component library
 lucide-react                    Icon library
 react-router-dom 7.18           Client-side routing
 pnpm 12.3                       Package manager
-Vitest 5.0                      Unit test runner
+Vitest 5.1                      Unit test runner
 @testing-library/react 16       Component testing
 Playwright 1.63                 End-to-end tests
 Prettier 3                      Code formatter

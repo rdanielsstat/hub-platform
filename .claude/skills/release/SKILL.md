@@ -114,7 +114,7 @@ Next: when ready to promote to prod, run promote.yml workflow manually.
 This workflow does not yet:
 - Run E2E tests before releasing (planned: `e2e-testing` skill)
 - Run security scans before releasing (planned: `security-scanning` skill)
-- Sync version in `backend/pyproject.toml` and `frontend/package.json` with the git tag (bumped by hand; 1.0.0 as of v1.0.0)
+- Sync version in `backend/pyproject.toml`, `mcp-server/pyproject.toml` (each with its `uv.lock`) and `frontend/package.json` with the git tag (bumped by hand in the release PR, with `CHANGELOG.md`, before tagging; 1.1.0 as of v1.1.0)
 - Publish to PyPI or npm (GitHub Releases are created by hand with `gh release create`; v1.0.0 was the first)
 
 ## Troubleshooting

@@ -6,6 +6,8 @@ comes from the git tag (`.github/scripts/service-version.sh`).
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-26
+
 ### Added
 - Weekly health check (`.github/workflows/weekly-health.yml`): dependency
   scans, a trivy scan of the backend image, prod's health, and the state
@@ -85,8 +87,7 @@ comes from the git tag (`.github/scripts/service-version.sh`).
     with a healthcheck
   - `source-map-js` pinned to 1.2.2 (GHSA-68fv-2mgg-jv7q)
   - CI: `id-token: write` only on `deploy-dev`; deploy scripts pass
-    actionlint (checked locally; CI runs neither actionlint nor
-    shellcheck)
+    actionlint, which CI now runs on every workflow
   - The `dev` and `prod` GitHub environments accept deployments from
     `main` only
   - Sign-up's 409 for a registered email kept, with the reasoning
@@ -94,6 +95,12 @@ comes from the git tag (`.github/scripts/service-version.sh`).
 - `react-router-dom` bumped to 7.18.5 (GHSA-2rq8-3rm6-2w8f and
   GHSA-qhgm-jj2j-75wj, both high)
 - `dnspython` bumped to 2.9.2 in the backend lock (CVE-2026-114605, high)
+- `opentelemetry-api` bumped to 1.45.2 in the backend and MCP server locks
+  (CVE-2026-126360 and CVE-2026-114603, moderate)
+- Frontend development tools bumped, clearing every open advisory: Vite
+  6.4.6 and `cross-spawn` 7.1.2 (critical), `undici`, `parse5` and `zod`
+  (high), Vitest 5.1.2, ESLint 10.17 (`minimatch`) and `semver` (moderate).
+  None of them is in the shipped bundle
 - `GRAFANA_AUTH` and `GH_DISPATCH_TOKEN` rotated on 2026-12-26
 - Compose frontend image: OS packages upgraded at build (fixes a MEDIUM
   zlib CVE), non-root, healthcheck, no nginx version in responses
@@ -112,7 +119,7 @@ comes from the git tag (`.github/scripts/service-version.sh`).
 - `AGENTS.md`: issues #12 and #13 named as the issue-first evidence; the
   CI role's trust (`environment:dev` and `environment:prod` only), the
   hand-applied `infra/bootstrap` root, actionlint in `infra-check`, and the
-  backend unit count (600 tests, 37 files)
+  backend unit count (now 628 tests, 38 files)
 - `README.md`, `AGENT_TEAM.md`, `infra/BOOTSTRAP.md`, `ops/DEPLOYMENT.md`:
   the same CI role trust, OpenTofu in CI only for dev and prod with
   `infra/bootstrap` applied by hand, and actionlint on pull requests;
@@ -180,4 +187,5 @@ comes from the git tag (`.github/scripts/service-version.sh`).
 - Link URLs auto-prepend `https://` if missing
 - Form fields use HTML `maxLength` attributes to enforce API limits
 
+[1.1.0]: https://github.com/rdanielsstat/hub-platform/releases/tag/v1.1.0
 [1.0.0]: https://github.com/rdanielsstat/hub-platform/releases/tag/v1.0.0

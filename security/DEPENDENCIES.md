@@ -23,6 +23,9 @@ results table.
 | trivy 0.75.0 (image and config) | 2026-10-13 | Local Compose frontend image (nginx) and `frontend/Dockerfile` | 1 MEDIUM (zlib) and 1 LOW config finding, both fixed; 0 after. `security/IAC_SCANS.md` |
 | pnpm audit --prod | 2026-12-26 | Frontend production dependencies | 2 HIGH: `react-router` 7.18.4 (GHSA-2rq8-3rm6-2w8f, GHSA-qhgm-jj2j-75wj). `react-router-dom` bumped to 7.18.5; no known vulnerabilities after |
 | pip-audit 2.10.1, with the CI severity gate | 2026-12-26 | Backend and MCP server locks | 0 HIGH or above. MODERATE, not blocking: `opentelemetry-api` (CVE-2026-126360, fixed in 1.45.2) in both, and CVE-2026-114603 (fixed in 1.45.1) in the backend |
+| pnpm audit (full tree) | 2026-12-26 | Frontend, dev dependencies included, for v1.1.0 | 2 CRITICAL, 5 HIGH and several lower in dev tools (Vite, `cross-spawn`, `undici`, `parse5`, `zod`, Vitest, `minimatch`, `semver`); all bumped, no known vulnerabilities after |
+| pip-audit 2.10.1, with the CI severity gate | 2026-12-26 | Backend and MCP server locks, for v1.1.0 | No known vulnerabilities, after `opentelemetry-api` 1.45.2 |
+| trivy 0.75.0 (image) | 2026-12-26 | Backend `prod` image, fresh build | 0 HIGH or CRITICAL with a fix available |
 
 Commands used:
 
