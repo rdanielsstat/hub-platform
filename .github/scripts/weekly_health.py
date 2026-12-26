@@ -25,7 +25,7 @@ from datetime import UTC, datetime
 
 WARN_DAYS = 14
 ATTEMPTS = 3
-SERVICE_ACCOUNT = "grafana"
+SERVICE_ACCOUNT = "terraform"
 RUNBOOK = '`ops/DEPLOYMENT.md`, "Credential rotation"'
 
 # job in weekly-health.yml: (what it checks, what to do when it fails)
@@ -124,7 +124,7 @@ def check_grafana_token(token: str, url: str, now: datetime, fetch: Fetch) -> li
     ids = [
         account["id"]
         for account in json.loads(body)["serviceAccounts"]
-        if account["name"].lower() == SERVICE_ACCOUNT
+        if account["name"] == SERVICE_ACCOUNT
     ]
     if len(ids) != 1:
         return [f"`{name}` works, but `{SERVICE_ACCOUNT}` wasn't found in Grafana."]
