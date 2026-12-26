@@ -10,8 +10,9 @@ hand (Actions > Weekly health > Run workflow). It opens an issue labeled
 that issue while it stays wrong, and closes it once everything passes. A
 check that can't be completed counts as wrong. It checks:
 
-- **Dependencies**: the scans `ci.yml` runs (backend, MCP server and
-  frontend locks), failing on HIGH and CRITICAL.
+- **Dependencies**: the scans `ci.yml` runs (backend and MCP server locks,
+  and the frontend's production dependencies), failing on HIGH and
+  CRITICAL.
 - **Backend image**: trivy over a fresh build, failing on HIGH and CRITICAL
   with a fix available.
 - **Prod**: `/` and `/api/health` on https://hub.dnls.dev answer 200.
@@ -23,6 +24,8 @@ What it doesn't cover:
 
 - It scans `main`, not what prod is running. A fix on `main` reaches prod
   only through `promote.yml`.
+- It doesn't scan the frontend's development dependencies (Vite, ESLint,
+  Vitest), which aren't in the shipped bundle. Dependabot covers those.
 - It doesn't check the database, or `CLOUDFLARE_API_TOKEN`.
 - GitHub turns off scheduled workflows in a public repository after 60 days
   without activity. If that happens, turn it back on under Actions > Weekly
@@ -31,8 +34,13 @@ What it doesn't cover:
 ### Dependabot
 
 Dependabot alerts report a new advisory when it's published, and security
-updates open the pull request that fixes it. Both are repository settings,
-not files. To turn them on:
+updates open the pull request that fixes it. Both are on since 2026-12-26.
+They are repository settings, not files. When a fix can't be installed
+because a parent package holds the old version back, there's an alert but
+no pull request, and someone has to fix it by hand. Open alerts:
+<https://github.com/rdanielsstat/hub-platform/security/dependabot>.
+
+To turn them on again if they're ever off:
 
 ```
 gh api -X PUT repos/rdanielsstat/hub-platform/vulnerability-alerts

@@ -374,6 +374,8 @@ in `ci.yml`, `TF_VAR_otel_headers_prod` in `promote.yml`); they are not stored i
   A manual `workflow_dispatch` path (diagnosis only, reviewer approval) remains.
 - `rollback-dev.yml`: rolls dev back to the previous image (ECR), with a
   health check and a comment on the tracking issue; dev only.
+- `probe-dev.yml`: by hand, runs the rollback's create-project probe against
+  dev on its own.
 - `weekly-health.yml`: every Monday, the dependency scans, a trivy scan of
   the backend image, prod's health, and whether `GH_DISPATCH_TOKEN` and
   `GRAFANA_AUTH` work and aren't about to expire; opens an issue labeled

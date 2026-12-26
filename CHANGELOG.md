@@ -11,6 +11,7 @@ comes from the git tag (`.github/scripts/service-version.sh`).
   scans, a trivy scan of the backend image, prod's health, and the state
   and expiry of `GH_DISPATCH_TOKEN` and `GRAFANA_AUTH`; opens a GitHub
   issue when something needs attention and closes it when it's fixed
+- Dependabot alerts and security updates turned on (2026-12-26)
 - On-call agent wakes on its own: a Grafana alert reaches
   `observability-alert-handler.yml` through `repository_dispatch`
   (`grafana-alert`); it triages the payload, opens a tracking issue, posts
@@ -132,7 +133,7 @@ comes from the git tag (`.github/scripts/service-version.sh`).
   architecture and CI/CD diagrams replace the placeholders
 
 ### Testing
-- 204 Playwright E2E tests (a phone-width check that every form field is
+- 207 Playwright E2E tests (a phone-width check that every form field is
   16px or larger; the Compose frontend container's headers, routing,
   proxy and a browser journey)
 - 628 backend unit tests (login CSRF, Dockerfile, workflow permissions,

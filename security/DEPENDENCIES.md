@@ -136,7 +136,8 @@ finding.
   bumping.
 - New advisories between pushes: the weekly health check runs the same
   scans every Monday, and Dependabot alerts and security updates cover the
-  time between (`ops/HEALTH_CHECKS.md`, with how to turn Dependabot on).
+  time between, development dependencies included (both on since
+  2026-12-26, `ops/HEALTH_CHECKS.md`).
   Routine version updates are still by hand (`uv lock --upgrade`,
   `pnpm update`).
 - GitHub Actions: pinned to full commit SHAs in every workflow since

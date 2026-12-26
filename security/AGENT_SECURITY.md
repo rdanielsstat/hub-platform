@@ -21,9 +21,13 @@ and how each is contained.
 
 None of these has production database credentials or AWS credentials of
 its own. The only automation with AWS access is CI, through GitHub
-OIDC: the `deploy-dev` job of `ci.yml` and the `promote` job of
-`promote.yml`, each running in a GitHub environment (`dev`, `prod`)
-that accepts deployments from `main` only. No CI job runs an agent.
+OIDC: the `deploy-dev` job of `ci.yml`, the `promote` job of
+`promote.yml`, the `rollback` job of `rollback-dev.yml` (which the on-call
+agent starts) and the `probe` job of `probe-dev.yml`, each running in a
+GitHub environment (`dev`, `prod`) that accepts deployments from `main`
+only. The weekly health check (`weekly-health.yml`) is not an agent and
+has no AWS access: one job reads `GH_DISPATCH_TOKEN` and `GRAFANA_AUTH` to
+check them, and another can write issues.
 
 ## Threats and controls
 

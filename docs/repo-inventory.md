@@ -12,20 +12,22 @@ Snapshot of the working tree on 2026-10-13: `main` with the agent extension pack
                               .gitleaksignore .prettierignore .pre-commit-config.yaml
 .claude/                CLAUDE.md, launch.json, settings.json (guard hook), agents/qa-engineer.md,
                         skills/{design-review,e2e-testing,release,security-scanning}/SKILL.md
-.github/                workflows/{ci,promote,observability-alert-handler}.yml
-                        scripts/service-version.sh, scripts/pip_audit_gate.py
-docs/                   7 files: agent-extension-pack design-notes permissions prompts
-                        repo-inventory results tech-debt (.md)
+.github/                workflows/{ci,promote,observability-alert-handler,rollback-dev,
+                        probe-dev,weekly-health}.yml
+                        scripts/{service-version.sh,pip_audit_gate.py,weekly_health.py}
+docs/                   8 files: agent-extension-pack design-notes permissions prompts
+                        repo-inventory results rubric-scorecard tech-debt (.md); evidence/
 ops/                    DEPLOYMENT HEALTH_CHECKS MONITORING TROUBLESHOOTING (.md)
 security/               AGENT_SECURITY DATA_POLICY DEPENDENCIES GITLEAKS_CONFIG IAC_SCANS
                         OPERATIONAL_DIAGNOSIS PR_AUDIT RATE_LIMITING SECURITY_CHECKLIST (.md)
-backend/                95 files
+backend/                108 files
   app/  main.py lambda_handler.py bootstrap_db.py
         auth/ core/ db/ models/ routers/
   alembic/        env.py, versions/0001..0003 (migrations); alembic.ini
   observability/  OTel setup (traces, metrics, logs), metrics registry, local stack
-  oncall/         alert.py, diagnose.py (on-call agent: triage, diagnosis)
-  tests/          27 unit test files, integration/ (4 files, real Postgres)
+  oncall/         alert.py, diagnose.py, fault_probe.py, rollback_record.py,
+                  rollback_target.py (on-call agent: triage, diagnosis, rollback)
+  tests/          38 unit test files, integration/ (4 files, real Postgres)
   Dockerfile pyproject.toml uv.lock .python-version .env.example README.md
 frontend/               97 files
   src/  App.tsx main.tsx auth*.ts(x) store*.ts(x) use-*.ts test-setup.ts
@@ -127,6 +129,7 @@ Dependencies (`backend/uv.lock`): alembic 1.20.0, argon2-cffi 25.1.0, boto3 1.43
   - `promote.yml`: manual, typed confirmation plus reviewer approval; copies the dev image (skipped if prod has the tag), migrates, applies prod, deploys the frontend, smoke-tests.
   - `observability-alert-handler.yml`: the on-call agent, started by the Grafana alert (`repository_dispatch`): triage, tracking issue, OpenAI diagnosis, dev rollback. Manual diagnosis path with reviewer approval.
   - `rollback-dev.yml`: rolls dev back to the previous image, health check, issue comment; dev only.
+  - `probe-dev.yml`: by hand, the rollback's create-project probe against dev on its own.
   - `weekly-health.yml`: every Monday, dependency scans, trivy over the backend image, prod health, credential expiry; opens an issue labeled `health`.
 - Repository: public; ruleset `protect-main` blocks force-pushes and deletion of `main`.
 - Observability: dev and prod export traces, metrics and logs to Grafana Cloud. Alerting as code in `infra/hub/grafana.tf` (project creation 5xx rate, dev and prod).
