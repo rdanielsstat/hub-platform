@@ -18,7 +18,9 @@ check that can't be completed counts as wrong. It checks:
 - **Prod**: `/` and `/api/health` on https://hub.dnls.dev answer 200.
 - **Credentials**: `GH_DISPATCH_TOKEN` and `GRAFANA_AUTH` work and have
   more than 14 days left. To replace one: `ops/DEPLOYMENT.md`, "Credential
-  rotation".
+  rotation". If GitHub or Grafana answers with a server error, it retries
+  for about 3 minutes, then reports the service as unavailable: run the
+  check again before replacing the token. A `401` or `403` is the token.
 
 What it doesn't cover:
 

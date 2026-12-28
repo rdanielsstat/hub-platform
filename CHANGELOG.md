@@ -6,6 +6,10 @@ comes from the git tag (`.github/scripts/service-version.sh`).
 
 ## [Unreleased]
 
+### Fixed
+- Weekly health check: a GitHub or Grafana outage is retried for about 3
+  minutes and reported as an outage, not as a token that doesn't work
+
 ### Documentation
 - Release process rewritten in the order releases are made (release PR,
   dev deploy, tag, promote, GitHub Release), in the `release` skill,

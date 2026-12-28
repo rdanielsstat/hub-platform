@@ -102,7 +102,7 @@ Dependencies (`backend/uv.lock`): alembic 1.20.0, argon2-cffi 25.1.0, boto3 1.43
 
 | Suite | Runner | Count | Command |
 |---|---|---|---|
-| Backend unit | pytest 9.1.1 | 628 tests, 38 files | `cd backend && uv run pytest` |
+| Backend unit | pytest 9.1.1 | 633 tests, 38 files | `cd backend && uv run pytest` |
 | Backend integration | pytest, real Postgres 17 | 38 tests, 4 files | `make test-integration` |
 | Frontend unit | Vitest 5.1.2 + RTL 16 + jsdom | 206 tests, 22 files | `cd frontend && pnpm test` |
 | E2E | Playwright 1.63.0 (Chromium) | 207 tests: `api.spec.ts` 106, `app.spec.ts` 91, `integration.spec.ts` 10 | `make test-e2e`, `make test-e2e-docker` |
