@@ -3,6 +3,7 @@
 
 import importlib.util
 import json
+import urllib.error
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -102,7 +103,41 @@ def test_grafana_token_without_expiry_is_fine() -> None:
 @pytest.mark.parametrize("url, name", [(REPO, "GH_DISPATCH"), (SEARCH, "GRAFANA")])
 def test_rejected_token(url: str, name: str) -> None:
     (problem,) = _check(_answers() | {url: (401, {}, b"")})
-    assert name in problem and "401" in problem
+    assert name in problem and "401" in problem and "doesn't work" in problem
+
+
+@pytest.mark.parametrize("url, name", [(REPO, "GH_DISPATCH"), (SEARCH, "GRAFANA")])
+def test_a_service_outage_is_reported_without_blaming_the_token(
+    url: str, name: str
+) -> None:
+    (problem,) = _check(_answers() | {url: (503, {}, b"")})
+    assert name in problem and "unavailable (503)" in problem
+    assert "doesn't work" not in problem
+
+
+@pytest.mark.parametrize(
+    "code, token, waited",
+    [
+        (503, "", weekly_health.RETRY_SITE),
+        (503, "t", weekly_health.RETRY_CREDENTIAL),
+        (401, "t", 0),
+    ],
+)
+def test_fetch_retries_only_server_errors_and_gives_up(
+    monkeypatch, code: int, token: str, waited: int
+) -> None:
+    clock = [0.0]
+
+    def urlopen(request, timeout):
+        raise urllib.error.HTTPError(request.full_url, code, "", {}, None)
+
+    monkeypatch.setattr(weekly_health.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(weekly_health.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(
+        weekly_health.time, "sleep", lambda s: clock.__setitem__(0, clock[0] + s)
+    )
+    assert weekly_health.fetch(SITE, token)[0] == code
+    assert clock[0] == waited
 
 
 @pytest.mark.parametrize(

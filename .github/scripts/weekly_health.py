@@ -24,7 +24,12 @@ from collections.abc import Callable, Mapping
 from datetime import UTC, datetime
 
 WARN_DAYS = 14
-ATTEMPTS = 3
+# Seconds to keep retrying a server error or no answer: a little for prod,
+# whose outages should show, and longer for GitHub and Grafana, where only
+# the token matters.
+RETRY_SITE = 20
+RETRY_CREDENTIAL = 180
+RETRY_WAIT = 10
 SERVICE_ACCOUNT = "terraform"
 RUNBOOK = '`ops/DEPLOYMENT.md`, "Credential rotation"'
 
@@ -55,19 +60,30 @@ def fetch(url: str, token: str = "") -> tuple[int, Mapping[str, str], bytes]:
     headers = {"User-Agent": "hub-weekly-health"}
     if token:
         headers["Authorization"] = f"Bearer {token}"
-    for attempt in range(1, ATTEMPTS + 1):
+    deadline = time.monotonic() + (RETRY_CREDENTIAL if token else RETRY_SITE)
+    while True:
+        last = time.monotonic() >= deadline
         try:
             request = urllib.request.Request(url, headers=headers)
             with urllib.request.urlopen(request, timeout=30) as res:
                 return res.status, res.headers, res.read()
         except urllib.error.HTTPError as error:
-            if error.code < 500 or attempt == ATTEMPTS:
+            if error.code < 500 or last:
                 return error.code, error.headers, b""
         except OSError:
-            if attempt == ATTEMPTS:
+            if last:
                 raise
-        time.sleep(10)
-    raise AssertionError("unreachable")
+        time.sleep(RETRY_WAIT)
+
+
+def refused(name: str, service: str, status: int) -> str:
+    """A server error says nothing about the token, so don't blame it."""
+    if status >= 500:
+        return (
+            f"{service} is unavailable ({status}), so `{name}` couldn't be "
+            "checked. Run the check again before replacing it."
+        )
+    return f"`{name}` doesn't work: {service} answered {status}."
 
 
 def check_site(url: str, fetch: Fetch) -> list[str]:
@@ -103,7 +119,7 @@ def check_github_token(token: str, repo: str, now: datetime, fetch: Fetch) -> li
         return [f"`{name}` is not set."]
     status, headers, _ = fetch(f"https://api.github.com/repos/{repo}", token)
     if status != 200:
-        return [f"`{name}` doesn't work: GitHub answered {status}."]
+        return [refused(name, "GitHub", status)]
     value = headers.get("github-authentication-token-expiration")
     if not value:
         return [f"`{name}` works, but GitHub didn't say when it expires."]
@@ -120,7 +136,7 @@ def check_grafana_token(token: str, url: str, now: datetime, fetch: Fetch) -> li
     query = urllib.parse.urlencode({"query": SERVICE_ACCOUNT})
     status, _, body = fetch(f"{api}/search?{query}", token)
     if status != 200:
-        return [f"`{name}` doesn't work: Grafana answered {status}."]
+        return [refused(name, "Grafana", status)]
     ids = [
         account["id"]
         for account in json.loads(body)["serviceAccounts"]
